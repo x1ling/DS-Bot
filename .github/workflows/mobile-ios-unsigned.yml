@@ -43,21 +43,9 @@ jobs:
           WORKSPACE=$(ls -d *.xcworkspace | head -n1)
           echo "workspace=$WORKSPACE"
           xcodebuild -list -workspace "$WORKSPACE" || true
-          SCHEME=$(xcodebuild -list -workspace "$WORKSPACE" -json 2>/dev/null | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{const j=JSON.parse(s);const arr=(j.workspace&&j.workspace.schemes)||(j.project&&j.project.schemes)||[];process.stdout.write(arr[0]||'')}catch(e){process.stdout.write('')}})")
-          if [ -z "$SCHEME" ]; then
-            SCHEME=$(xcodebuild -list -workspace "$WORKSPACE" | awk '/Schemes:/{f=1;next} f&&NF{print $1; exit}')
-          fi
+          SCHEME=$(basename "$WORKSPACE" .xcworkspace)
           echo "scheme=$SCHEME"
-          xcodebuild \
-            -workspace "$WORKSPACE" \
-            -scheme "$SCHEME" \
-            -configuration Release \
-            -sdk iphoneos \
-            -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            build
+          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
 
       - name: Package unsigned IPA
         working-directory: mobile
